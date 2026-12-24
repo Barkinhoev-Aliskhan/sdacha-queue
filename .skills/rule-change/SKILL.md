@@ -7,9 +7,11 @@ triggers:
   - a change to api/openapi.yaml that follows from a reglament clause
 checks:
   - python3 tools/check_refs.py
+  - python3 tools/ai/docs_check.py --out /tmp/docs_check.md
   - npx -y @fission-ai/openspec@2.2.0 validate --all --strict
   - npx -y @redocly/cli@2.85.0 lint api/openapi.yaml
-  - cd backend && uv run pytest -q
+  - cd backend && uv run pytest -q && uv run ruff check . && uv run ruff format --check .
+  - cd frontend && npm run typecheck && npm run lint && npm test
   - docker run --rm -v "$PWD:/w" -w /w tufin/oasdiff breaking base-openapi.yaml api/openapi.yaml --fail-on ERR
 ---
 
@@ -20,21 +22,28 @@ checks:
 - A clause of the reglament edition in force (`docs/reglament/REG-QUEUE-2.md`, §N.M) or an owner
   decision D-NN from `docs/product/owner-decisions.md`.
 - The change spec in `openspec/changes/<id>/`: proposal, spec delta, tasks.
-- If the clause is not in the reglament — stop and ask the owner. Interpreting the rule yourself is
-  not allowed.
+- If the clause is not in the reglament and there is no owner decision — stop and ask the owner.
+  Record the scenario and the open questions in `openspec/changes/<id>/proposal.md` (and
+  `docs/product/PRD.md` §7); do not write a spec delta, contract or code until the owner approves a
+  clause text or a D-NN. Interpreting the rule yourself, inventing a clause number or a D-NN, or
+  editing `docs/reglament/**` / `docs/product/owner-decisions.md` is not allowed.
 
 ## Change
 
 - `backend/app/rules.py` — pure rule functions, no database and no clock;
 - `backend/tests/test_boundaries.py` — threshold boundaries;
 - `api/openapi.yaml` — response shape, refusal code, contract version;
-- `frontend/src/view.ts` — a state row per `design/state-map.md`.
+- `design/state-map.md` — a row and a **distinct** variant for every new visible state or error
+  code, before touching `frontend/src/view.ts`. A state caused by a new rule must not reuse a
+  variant whose label/text belongs to another rule (for example `closed` «Booking closed» for the
+  2-hour threshold when the window's booking is closed by a teacher);
+- `docs/product/PRD.md` §5–§6 — the MVP operation list and scope when an operation is added.
 
 ## Do not change
 
 - `backend/app/generated/models.py` and `frontend/src/api/schema.d.ts` — generated from the
   contract: `sh backend/scripts/gen.sh` and `npm run gen` in `frontend/`.
-- `docs/reglament/**` — the owner changes the reglament.
+- `docs/reglament/**` and `docs/product/owner-decisions.md` — the owner changes them.
 - Expectations of already written tests.
 
 ## Steps
@@ -58,6 +67,7 @@ checks:
 
 - Edit a test expectation to get a green run.
 - Change the reglament to fit the code.
-- Interpret a disputable rule yourself: stop and ask the owner.
+- Interpret a disputable rule yourself: stop and ask the owner; record the open question, not a
+  guessed decision.
 - Hand-edit generated files.
 - Say «done» until every command in `checks` has passed.

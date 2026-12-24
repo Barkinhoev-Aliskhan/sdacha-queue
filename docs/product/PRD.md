@@ -130,3 +130,9 @@ authorisation (D-12), multiple courses, delayed opening of booking.
    D-21: the threshold does not apply, but nobody books a slot that has started (`TOO_LATE`).
 5. ~~Does an active booking whose slot has already started block a new booking for the assignment?~~
    Closed by decision D-19: it does not.
+6. **Temporary booking closure on one window** (new scenario, not covered by the reglament in force
+   or by a D-NN): may a teacher close booking on a single window with a reason without cancelling
+   the window; who may close and reopen; what happens to active bookings and attendance marking;
+   whether the closure is time-bounded; what the contract shape and the refusal code are; and
+   whether the two new operations extend the 12 MVP operations in §5. Open until the owner decides;
+   see `openspec/changes/window-booking-closure/proposal.md`.

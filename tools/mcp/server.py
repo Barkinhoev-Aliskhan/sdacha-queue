@@ -33,6 +33,8 @@ SPECS_DIR = ROOT / "openspec" / "specs"
 CONTRACT = ROOT / "api" / "openapi.yaml"
 AGENTS = ROOT / "AGENTS.md"
 SKILL = ROOT / ".skills" / "rule-change" / "SKILL.md"
+OWNER_DECISIONS = ROOT / "docs" / "product" / "owner-decisions.md"
+STATE_MAP = ROOT / "design" / "state-map.md"
 
 
 def contract_version() -> str:
@@ -84,6 +86,20 @@ def resources() -> list[dict]:
             "description": "How to change a booking or cancellation rule: input, what to change, checks",
             "mimeType": "text/markdown",
         })
+    if OWNER_DECISIONS.exists():
+        out.append({
+            "uri": "product://owner-decisions",
+            "name": "Owner decisions (D-NN)",
+            "description": "The owner's answers the specs and the contract reference; owner-only",
+            "mimeType": "text/markdown",
+        })
+    if STATE_MAP.exists():
+        out.append({
+            "uri": "design://state-map",
+            "name": "Design state map",
+            "description": "API field or error code → component variant → text and action",
+            "mimeType": "text/markdown",
+        })
     return out
 
 
@@ -105,6 +121,10 @@ def read_resource(uri: str) -> tuple[str, str]:
         return AGENTS.read_text(encoding="utf-8"), "text/markdown"
     if uri == "skill://rule-change" and SKILL.exists():
         return SKILL.read_text(encoding="utf-8"), "text/markdown"
+    if uri == "product://owner-decisions" and OWNER_DECISIONS.exists():
+        return OWNER_DECISIONS.read_text(encoding="utf-8"), "text/markdown"
+    if uri == "design://state-map" and STATE_MAP.exists():
+        return STATE_MAP.read_text(encoding="utf-8"), "text/markdown"
     raise KeyError(f"unknown resource: {uri}")
 
 

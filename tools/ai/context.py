@@ -88,6 +88,12 @@ def review(base: str, head: str, checks: str | None) -> str:
         p = ROOT / "openspec" / "specs" / name / "spec.md"
         if p.exists():
             spec_text += block(f"Spec {name} (current in head)", p.read_text(encoding="utf-8"), "md")
+    design_text = ""
+    state_map = ROOT / "design" / "state-map.md"
+    if state_map.exists() and any(
+        f.startswith(("frontend/", "design/")) or f == "api/openapi.yaml" for f in files
+    ):
+        design_text = block("Design state map (current in head)", state_map.read_text(encoding="utf-8"), "md")
     parts = [
         "# PR review context",
         block("Repository rules (AGENTS.md)", (ROOT / "AGENTS.md").read_text(encoding="utf-8"), "md"),
@@ -99,7 +105,7 @@ def review(base: str, head: str, checks: str | None) -> str:
     # The diff goes right after the checks: llm_step trims the context from the end, and the specs
     # are cheaper to lose than the subject of the review. Found by the AI review of PR #3.
     parts += [block("Diff (generated and lock files excluded)", diff, "diff"),
-              reg_excerpt(cited_points(diff, spec_text)), spec_text]
+              reg_excerpt(cited_points(diff, spec_text)), spec_text, design_text]
     return "\n".join(p for p in parts if p)
 
 

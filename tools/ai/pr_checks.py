@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Deterministic PR checks — before any AI step, with no model.
 
-1. api/openapi.yaml changed → the same PR must have openspec/changes/<id>/
-   (or the archive openspec/changes/archive/…). The order «spec → contract → code», AGENTS.md.
+1. api/openapi.yaml changed → the same PR must have a spec delta in openspec/changes/<id>/specs/
+   (or the archive openspec/changes/archive/…/specs/). A proposal-only change is not enough.
+   The order «spec → contract → code», AGENTS.md.
 2. The contract version (info.version) is bumped if the contract changed.
 3. Generated code is not edited without a contract change.
 4. An oasdiff report on breaking changes (a ready file is passed via --breaking).
+5. A change to owner-only files (docs/reglament/**, docs/product/owner-decisions.md) is reported
+   as a warning: only an owner-approved clause text or decision may change them; the PR description
+   must quote it. The script cannot verify the approval — a human reviewer does.
 
 Writes a Markdown report to --out and returns 1 if there are errors (warnings do not fail).
 """
@@ -41,14 +45,30 @@ def main() -> int:
     files = git("diff", "--name-only", f"{a.base}...{a.head}").split()
     contract = "api/openapi.yaml" in files
     spec_change = any(f.startswith("openspec/changes/") for f in files)
+    spec_delta = any(
+        f.startswith("openspec/changes/") and "/specs/" in f and f.endswith("spec.md") for f in files
+    )
+    owner_files = [
+        f for f in files
+        if f.startswith("docs/reglament/") or f == "docs/product/owner-decisions.md"
+    ]
     generated = [f for f in files if f.startswith(GENERATED)]
     errors, warnings, ok = [], [], []
 
-    if contract and not spec_change:
-        errors.append("`api/openapi.yaml` changed, but the PR has no `openspec/changes/<id>/`. "
-                      "The AGENTS.md order: a spec change first, then the contract.")
+    if contract and not spec_delta:
+        errors.append("`api/openapi.yaml` changed, but the PR has no spec delta "
+                      "(`openspec/changes/<id>/specs/*/spec.md`). A proposal or tasks file alone does not "
+                      "replace the spec change: AGENTS.md order is spec → contract → code.")
     elif contract:
-        ok.append("The contract changed together with an OpenSpec change.")
+        ok.append("The contract changed together with a spec delta.")
+    if owner_files and not spec_delta:
+        errors.append("Owner-only source changed (" + ", ".join(f"`{f}`" for f in owner_files)
+                      + ") without a spec delta in `openspec/changes/<id>/specs/`. "
+                      "A rule change needs a specification change first.")
+    elif owner_files:
+        warnings.append("Owner-only source changed: " + ", ".join(f"`{f}`" for f in owner_files)
+                        + ". Only an owner-approved clause text or decision may change it; quote that "
+                        "text in the PR description and let a human confirm it (AGENTS.md).")
     if contract:
         old, new = version_at(a.base), version_at(a.head)
         if old == new:
@@ -71,7 +91,8 @@ def main() -> int:
 
     lines = ["### Deterministic PR checks", "",
              f"Files changed: {len(files)}; contract: {'yes' if contract else 'no'}; "
-             f"OpenSpec change: {'yes' if spec_change else 'no'}.", ""]
+             f"OpenSpec change: {'yes' if spec_change else 'no'}; spec delta: {'yes' if spec_delta else 'no'}.",
+             ""]
     lines += [f"- ❌ {e}" for e in errors] + [f"- ⚠️ {w}" for w in warnings] + [f"- ✅ {o}" for o in ok]
     if not (errors or warnings or ok):
         lines.append("- ✅ The contract and generated code are untouched.")
