@@ -22,10 +22,14 @@ on its own.
    references exist, and adds AI questions to the author (the answer must match a JSON schema).
    Human: the author answers, the owner removes `needs-*` and takes the task into work.
 2. **Specification.** The developer with an agent writes `openspec/changes/<id>/` — proposal, tasks
-   and a spec delta. Machine: `openspec validate --strict`, `check_refs`. The reviewer approves it
-   in the PR.
+   and a spec delta. If the scenario has no clause in the reglament edition in force and no D-NN,
+   the change stops at the proposal: the scenario and the open questions are recorded there and in
+   `docs/product/PRD.md` §7, and no spec delta, contract or code is written until the owner approves
+   the wording. Machine: `openspec validate --strict`, `check_refs`. The reviewer approves it in the PR.
 3. **Design.** `design/screens/<screen>.html`, `design/state-map.md` («API field → component variant
-   → text») and `design/DESIGN.md` — the developer with a design agent. Machine: `design` with
+   → text») and `design/DESIGN.md` — the developer with a design agent. Every new visible state or
+   error code gets its own row and a distinct variant; a state caused by a new rule does not reuse a
+   variant whose text belongs to another rule. Machine: `design` with
    `python3 design/check_contrast.py`; mockups and the audit — `npm run shoot` by hand. The reviewer
    approves it.
 4. **Contract.** `api/openapi.yaml` and the bumped `info.version` — the developer with an agent.

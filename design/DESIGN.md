@@ -43,7 +43,11 @@ label — so colour is not the only signal (WCAG 1.4.1):
 - **Taken** — `--surface-warm` with diagonal hatching, a soft outline, the label “Taken”.
 - **Yours** — `--accent-tint`, a 2 px ink outline, a check icon and the label “Yours: HW-3”.
 - **Booking closed (< 2 h)** — background fill, a dashed outline, a lock icon and the label “Booking
-  closed”.
+  closed”. This variant means the 2-hour threshold only (§3.4).
+- **Window booking closed** — a separate state for a window whose booking a teacher temporarily
+  closed: it is not the < 2 h state and not a cancelled window; it shows the closure reason and
+  differs in fill, outline, icon and label. Exact tokens are chosen when the contract for that
+  scenario exists (see [state-map.md](state-map.md), section 5, item 4).
 
 Why `--warn` rather than `--danger` for refusals by a rule: "someone just took the slot", "you are
 already booked", "too late" are normal operation, not a failure. Red marks only a no-show, the
@@ -79,7 +83,8 @@ All variants are in [`kit.html`](kit.html). Names match the future React compone
 - `SlotChip` — free, selected, taken, mine, closed, lost; data: `Slot.taken`, `Slot.mine`, server
   time.
 - `SlotGrid` — a `fieldset` with a radio group and a legend; data: `Window.slots[]`.
-- `WindowHeader` — open, cancelled; data: `Window.startsAt/endsAt/hostId/status`.
+- `WindowHeader` — open, cancelled, booking closed (with reason, pending contract — see
+  [state-map.md](state-map.md), section 5, item 4); data: `Window.startsAt/endsAt/hostId/status`.
 - `BookingCard` — active (can cancel), active with confirmation, active (too late), cancelled, past
   with attendance; data: `Booking.*`.
 - `AttendanceRow` — awaiting start, running (mark), marked (read-only), cancelled, free; data:
@@ -147,7 +152,8 @@ When an agent generates a screen or a React component by this system:
 
 1. Include `tokens.css` as it is; introduce no new colour values, use `var(--*)`.
 2. Choose the component variant by the API fields from [state-map.md](state-map.md); if an API state
-   has no row in the map — stop and ask the designer.
+   has no row in the map — stop and ask the designer. Never reuse `closed` (< 2 h) or a cancelled
+   window for a window-level booking closure.
 3. Do not compute the right to book or cancel yourself from the browser clock: show what the server
    returned (`Slot.bookable`, `Booking.cancellable` — see state-map.md, "What the contract is
    missing").

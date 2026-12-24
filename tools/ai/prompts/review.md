@@ -18,6 +18,9 @@ What to look for, by decreasing importance:
 5. Security and data: a secret in code, a log or a prompt; someone else's booking leaked to a student
    (§6.1).
 6. Clear code defects: a race, an unhandled error, an undocumented status code.
+7. A new visible state or error code has no row/variant in `design/state-map.md`, or a state caused
+   by one rule reuses a variant whose text belongs to another rule (for example `closed` for the
+   2-hour threshold used for a window-level booking closure).
 
 Do not write about style, names or formatting — linters do that. Do not repeat what is already red in the
 deterministic checks: refer to them in one phrase in `summary`.

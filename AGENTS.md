@@ -46,9 +46,16 @@ Run the app:
    `docs/product/owner-decisions.md`.
 3. API shape — `api/openapi.yaml`, the single source for both backend and frontend. Error codes are
    the `ErrorCode` schema.
+4. Owner decisions — `docs/product/owner-decisions.md` (D-NN). Together with the reglament this
+   file is owner-only: an agent never adds or edits a clause or a D-NN on its own.
 
 Changing behaviour: spec change first, then the contract, then the code. If sources disagree, do not
 pick one yourself — stop and describe the discrepancy in the issue or PR.
+
+If a scenario has no clause in the edition in force and no D-NN, the work stops at the OpenSpec
+proposal: record the scenario and the open questions in `openspec/changes/<id>/proposal.md` (and
+`docs/product/PRD.md` §7) and wait for the owner. Do not invent a rule, a clause number or a D-NN,
+and do not edit the reglament or owner decisions to justify the code.
 
 ## Rules
 
@@ -57,6 +64,11 @@ pick one yourself — stop and describe the discrepancy in the issue or PR.
   regenerate them.
 - A task that changes a booking, cancellation or attendance rule: read `.skills/rule-change/SKILL.md`
   first.
+- A new visible state or error code: add a row to `design/state-map.md` and a distinct component
+  variant first. Never reuse a variant whose text belongs to another rule (for example `closed`
+  «Booking closed» for the 2-hour threshold).
+- A new operation in `api/openapi.yaml` changes the MVP list: get the scope decision recorded in
+  `docs/product/PRD.md` §5; `tools/check_refs.py` compares the PRD operation list with the contract.
 - Only the server owns time: UTC, no rounding. The UI does not compute bookability or cancellability
   — it reads `Slot.bookable` and `Booking.cancellable` from the response.
 - Everything in the repository is in English: code, identifiers, docs, UI copy, `message`
@@ -68,7 +80,8 @@ pick one yourself — stop and describe the discrepancy in the issue or PR.
 
 ## Don't
 
-- Edit the reglament to make tests pass. Exception: an issue that carries an approved clause text.
+- Edit `docs/reglament/**` or `docs/product/owner-decisions.md` to justify code or make tests pass.
+  Exception: an owner-approved clause text or decision, quoted in the PR.
 - Weaken a check or delete a scenario to get green.
 - Mix a bug fix and a new feature in one PR.
 - Add a lint-ignore entry to `.redocly.lint-ignore.yaml` without a reason.

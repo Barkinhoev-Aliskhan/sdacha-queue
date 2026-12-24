@@ -18,10 +18,18 @@ MSK time; the API uses UTC. `{…}` — a value substituted from the data.
 - `taken = true`, `mine = false` — `taken`, “Taken”, no action (`disabled`).
 - `mine = true` — `mine`, caption “Yours: {Assignment.title}” (the assignment comes from
   `GET /api/bookings/my` by `slotId`); no action, a link to the booking card.
-- `taken = false`, `bookable = false` — `closed`, “Booking closed”; no action, the legend says “Less
-  than 2 hours to the start” (§3.4).
+- `taken = false`, `bookable = false`, `blockReason = TOO_LATE` — `closed`, “Booking closed”; no
+  action, the legend says “Less than 2 hours to the start” (§3.4). This variant belongs to the
+  2-hour threshold only. A window-level booking closure is a different state (see section 5, item
+  4): it needs its own row, its own variant and shows the closure reason; never reuse `closed` or
+  `WindowHeader.cancelled` for it.
 - after `409 SLOT_TAKEN` on this slot — `lost` (taken and a red outline), “Just taken”;
   re-read the window and drop the selection.
+- window-level booking closure (contract pending — see section 5, item 4) — the window stays
+  visible in the list with its slots; the header has a separate “Booking closed” variant with the
+  reason, slots are not selectable, and the state differs from `Window.status = cancelled`, from
+  `taken` and from the 2-hour `closed` state. No row can be written until the contract names the
+  fields and the refusal code; stop and ask the owner/designer rather than improvising.
 
 ## 2. My bookings (`GET /api/bookings/my` → `Booking`)
 
@@ -118,6 +126,14 @@ the contract does not serve them:
    `Booking.cancellable: boolean` for the current user (§4.1–4.3).
 3. **“Hosted by Ilya Petrov”** needs a separate `GET /api/users` and a join by `hostId` — acceptable,
    but worth writing explicitly into the frontend tasks.
+4. **Window-level temporary booking closure has no contract shape (new scenario, blocked on the
+   owner).** The scenario «a teacher temporarily closes booking on one window with a reason» needs
+   operations to close and reopen booking for a window, a reason visible to students, a window that
+   stays visible and is not cancelled, a new refusal code in `ErrorCode` and `Slot.blockReason`, and
+   a state distinct from `WINDOW_CANCELLED`, `SLOT_TAKEN` and `TOO_LATE`. Until the owner approves a
+   reglament clause or a D-NN and the contract names the fields/code, the UI must not reuse
+   `closed` («Booking closed» < 2 h) or `Window.status = cancelled`. See
+   `openspec/changes/window-booking-closure/proposal.md`.
 
 Until items 1–2 are decided, the frontend does **not** show closed/late in advance: the slot looks
 free, and the refusal arrives as `409 TOO_LATE` and is shown by a banner from section 4. That works,
